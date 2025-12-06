@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #faf5f6 0%, #efb4c0 100%);
+            min-height: 100vh; margin: 0; padding: 20px;
+            display: flex; justify-content: center; align-items: center;
+            color: #2e2a2a;
+        }
+        #app {
+            background: #f7afaf; border-radius: 24px;
+            box-shadow: 0 20px 80px rgba(0,0,0,0.1);
+            padding: 40px; width: 100%; max-width: 550px;
+            position: relative; overflow: hidden;
+        }
+        #app::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0;
+            height: 10px; background: linear-gradient(90deg, #a7a7a7, #909090, #676767, #414141);
+        }
+        h1 { text-align: center; margin-bottom: 10px; color: #0d0d0d; font-weight: 600; font-size: 2rem; }
+        .subtitle { text-align: center; color: #3f3f3f; margin-bottom: 30px; font-size: 1rem; }
+        .input-group { display: flex; gap: 15px; margin-bottom: 30px; }
+        #taskInput {
+            flex: 1; padding: 18px 20px; border: 2px solid #ecf0f1;
+            border-radius: 12px; font-size: 16px; background: #f8f9fa;
+            transition: all 0.3s ease; outline: none;
+        }
+        #taskInput:focus { border-color: #3498db; box-shadow: 0 0 0 3px rgba(52,152,219,0.1); background: #ffffff; }
+        #addBtn {
+            padding: 18px 24px; background: linear-gradient(135deg, #37f069, #21b12b);
+            color: white; border: none; border-radius: 12px; cursor: pointer;
+            font-weight: 500; font-size: 16px; transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(23,23,23,0.3);
+        }
+        #addBtn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(20,21,21,0.4); }
+        #addBtn:active { transform: translateY(0); }
+        #taskList { list-style: none; padding: 0; margin: 0; }
+        .task {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px; background: #ecf0f1; border-radius: 12px; margin-bottom: 12px;
+            transition: all 0.3s ease; border-left: 4px solid #b3b4b5;
+            position: relative; overflow: hidden; cursor: pointer;
+        }
+        .task::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, rgba(52,152,219,0.05), rgba(46,204,113,0.05));
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .task:hover::before { opacity: 1; }
+        .task:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+        .task.done {
+            background: linear-gradient(135deg, #d5f4e6, #f0f9ff);
+            border-left-color: #2ecc71; text-decoration: line-through; color: #27ae60;
+        }
+        .task.done::before {
+            background: linear-gradient(135deg, rgba(46,204,113,0.1), rgba(52,152,219,0.1)); opacity: 1;
+        }
+        .task.done:hover { transform: none; box-shadow: 0 4px 15px rgba(46,204,113,0.2); }
+        .task-text {
+            flex: 1; margin-right: 15px; font-size: 16px; line-height: 1.4;
+        }
+        .task.done .task-text { opacity: 0.7; }
+        .deleteBtn {
+            background: linear-gradient(135deg, #e74c3c, #c0392b) !important;
+            color: white !important; border: none; padding: 10px 14px;
+            border-radius: 8px; cursor: pointer !important; font-size: 14px;
+            transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(231,76,60,0.3);
+            pointer-events: auto !important; z-index: 10;
+        }
+        .deleteBtn:hover {
+            transform: translateY(-1px); box-shadow: 0 4px 12px rgba(231,76,60,0.4);
+        }
+        .deleteBtn:active { transform: translateY(0); }
+        .task.done .deleteBtn {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d) !important;
+            box-shadow: 0 2px 8px rgba(127,140,141,0.3);
+        }
+        .empty-state {
+            text-align: center; color: #373737; font-style: italic;
+            margin-top: 40px; font-size: 18px;
+        }
+        .empty-state i { font-size: 48px; margin-bottom: 10px; display: block; color: #ecf0f1; }
+        .progress-bar {
+            width: 100%; height: 8px; background: #ecf0f1;
+            border-radius: 4px; margin-bottom: 20px; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; background: linear-gradient(90deg, #909294, #525654);
+            transition: width 0.5s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .task { animation: fadeIn 0.5s ease; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <h1><i class="fas fa-clipboard-list"></i> To-do List</h1>
+        <p class="subtitle">Stay organized. Stay focused. Turn plans into progress.</p>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="input-group">
+            <input id="taskInput" type="text" placeholder="What's on your mind today?">
+            <button id="addBtn"><i class="fas fa-plus"></i> Add Task</button>
+        </div>
+        <ul id="taskList"></ul>
+        <div class="empty-state" id="emptyState">
+            <i class="fas fa-inbox"></i>
+            No tasks yet! Add a task to get started.
+        </div>
+    </div>
+<script>
+let audioContext;
+function playTingSound() {
+    try {
+        if (!audioContext)
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+
+        osc.frequency.value = 800;
+        gain.gain.value = 0.1;
+        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+
+        osc.start();
+        osc.stop(audioContext.currentTime + 0.1);
+    } catch {
+        console.log("Sound blocked by browser");
+    }
+}
+const taskInput = document.getElementById("taskInput");
+const addBtn = document.getElementById("addBtn");
+const taskList = document.getElementById("taskList");
+const emptyState = document.getElementById("emptyState");
+const progressFill = document.getElementById("progressFill");
+
+const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+function saveTasks() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function updateProgress() {
+    const done = tasks.filter(t => t.done).length;
+    const percent = tasks.length ? (done / tasks.length) * 100 : 0;
+    progressFill.style.width = percent + "%";
+}
+
+function renderTasks() {
+    taskList.innerHTML = "";
+
+    if (tasks.length === 0) {
+        emptyState.style.display = "block";
+        updateProgress();
+        return;
+    }
+    emptyState.style.display = "none";
+
+    tasks.forEach(task => {
+        const li = document.createElement("li");
+        li.className = "task" + (task.done ? " done" : "");
+        li.dataset.id = task.id;
+        li.addEventListener("click", () => toggleDone(task.id));
+        const text = document.createElement("span");
+        text.className = "task-text";
+        text.textContent = task.text;
+        li.appendChild(text);
+
+        const del = document.createElement("button");
+        del.className = "deleteBtn";
+        del.innerHTML = `<i class="fas fa-trash-alt"></i>`;
+        del.title = "Delete task";
+
+        del.addEventListener("click", (e) => {
+            e.stopPropagation();
+            tasks = tasks.filter(t => t.id !== task.id);
+            saveTasks();
+            renderTasks();
+        });
+
+        li.appendChild(del);
+        taskList.appendChild(li);
+    });
+
+    updateProgress();
+}
+function addTask() {
+    const text = taskInput.value.trim();
+    if (!text) return;
+
+    tasks.push({ id: makeId(), text, done: false });
+    taskInput.value = "";
+
+    saveTasks();
+    renderTasks();
+}
+function toggleDone(id) {
+    const task = tasks.find(t => t.id === id);
+    if (!task) return;
+
+    task.done = !task.done;
+    if (task.done) playTingSound();
+
+    saveTasks();
+    renderTasks();
+}
+addBtn.addEventListener("click", addTask);
+
+taskInput.addEventListener("keypress", e => {
+    if (e.key === "Enter") addTask();
+});
+renderTasks();
+</script>
+</body>
+</html>
